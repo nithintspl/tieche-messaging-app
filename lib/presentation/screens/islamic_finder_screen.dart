@@ -880,9 +880,9 @@ class _LocationSearchSheetState extends State<_LocationSearchSheet> {
                 final item = _results[index];
                 return ListTile(
                   title: Text(item.displayName, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  onTap: () async {
-                    await widget.provider.selectSearchResult(item);
-                    if (context.mounted) Navigator.pop(context);
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    unawaited(widget.provider.selectSearchResult(item));
                   },
                 );
               },

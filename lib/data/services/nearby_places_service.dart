@@ -15,7 +15,7 @@ class NearbyPlacesService {
 
   final http.Client _client;
 
-  static const _defaultRadiusMeters = 5000;
+  static const _defaultRadiusMeters = 8047; // 5 miles
   static const _apiTimeout = Duration(seconds: 6);
   static const _diskKeyPrefix = 'places_v2_cache_';
 

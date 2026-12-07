@@ -165,7 +165,7 @@ class _IslamicFinderScreenState extends State<IslamicFinderScreen> {
                 title: provider.location == null ? 'No location set' : 'No results nearby',
                 message: provider.location == null
                     ? 'Choose a location to discover nearby places.'
-                    : 'No results found within 5 km.',
+                    : 'No results found within 5 miles.',
                 icon: Icons.location_off_outlined,
               ),
             ),
@@ -389,7 +389,7 @@ class _PlacesMetaRow extends StatelessWidget {
       children: [
         Flexible(
           child: Text(
-            '$label within 5 km',
+            '$label within 5 miles',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),

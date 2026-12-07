@@ -33,10 +33,14 @@ class NearbyPlace {
     this.source,
   });
 
+  static const double _metersPerMile = 1609.344;
+  static const double _feetPerMeter = 3.28084;
+
   String get distanceLabel {
-    if (distanceMeters < 1000) {
-      return '${distanceMeters.round()} m';
+    final miles = distanceMeters / _metersPerMile;
+    if (miles < 0.1) {
+      return '${(distanceMeters * _feetPerMeter).round()} ft';
     }
-    return '${(distanceMeters / 1000).toStringAsFixed(1)} km';
+    return '${miles.toStringAsFixed(1)} miles';
   }
 }

@@ -3,7 +3,7 @@ class AppConstants {
   static const String appIconAsset = 'assets/icons/app_icon.png';
 
   /// Firebase Cloud Messaging topic for broadcast notifications.
-  static const String fcmTopicNewTopic = 'new_topic';
+  static const String fcmTopicNewTopic = 'community_app_topic';
 
   // API Configuration
   // Use only apex host because some mobile DNS networks fail on `www`.

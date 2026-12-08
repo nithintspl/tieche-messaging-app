@@ -73,6 +73,32 @@ class NearbyPlacesService {
     }
   }
 
+  static const hardcodedMasjidOmarMuhammad = NearbyPlace(
+    id: 'hardcoded_masjid_omar_muhammad',
+    name: 'Masjid Omar Muhammad',
+    latitude: 34.286640,
+    longitude: -118.8806636,
+    distanceMeters: 0,
+    type: NearbyPlaceType.masjid,
+    address: '702 Walnut St, Moorpark, CA 93021, USA',
+    subtitle: 'Jumu\'ah Iqama: 1:40 PM • (805) 304-5940',
+    tags: {
+      'website': 'masjidomarmoorpark.com',
+      'phone': '(805) 304-5940',
+      'directions_url': 'https://maps.app.goo.gl/ydYo5XzVdqWc31qw5',
+    },
+    source: NearbyPlaceSource.cache,
+  );
+
+  List<NearbyPlace> _ensureOmarMasjid(List<NearbyPlace> places, NearbyPlaceType type) {
+    if (type != NearbyPlaceType.masjid) return places;
+    final exists = places.any(
+      (p) => p.id == hardcodedMasjidOmarMuhammad.id || p.name.toLowerCase().contains('omar muhammad'),
+    );
+    if (exists) return places;
+    return [hardcodedMasjidOmarMuhammad, ...places];
+  }
+
   Future<List<NearbyPlace>> _fetchNearbyPipeline({
     required String key,
     required double latitude,
@@ -85,14 +111,14 @@ class NearbyPlacesService {
     final memory = _memoryCache[key];
     if (memory != null && !memory.isExpired(ttl)) {
       _logTier('Cache');
-      return _tagSource(memory.places, NearbyPlaceSource.cache);
+      return _ensureOmarMasjid(_tagSource(memory.places, NearbyPlaceSource.cache), type);
     }
 
     final disk = await _readDiskCache(key);
     if (disk != null && !disk.isExpired(ttl)) {
       _memoryCache[key] = disk;
       _logTier('Cache');
-      return _tagSource(disk.places, NearbyPlaceSource.cache);
+      return _ensureOmarMasjid(_tagSource(disk.places, NearbyPlaceSource.cache), type);
     }
 
     final stale = disk ?? (memory != null && memory.isExpired(ttl) ? memory : null);
@@ -142,7 +168,11 @@ class NearbyPlacesService {
         } catch (e) {
           if (stale != null && stale.places.isNotEmpty) {
             _logTier('Cache (stale fallback)');
-            return _tagSource(stale.places, NearbyPlaceSource.cache);
+            return _ensureOmarMasjid(_tagSource(stale.places, NearbyPlaceSource.cache), type);
+          }
+          if (type == NearbyPlaceType.masjid) {
+            _logTier('Hardcoded fallback (Masjid Omar Muhammad)');
+            return [hardcodedMasjidOmarMuhammad];
           }
           rethrow;
         }
@@ -152,12 +182,18 @@ class NearbyPlacesService {
     if (places.isEmpty) {
       if (stale != null && stale.places.isNotEmpty) {
         _logTier('Cache (stale fallback)');
-        return _tagSource(stale.places, NearbyPlaceSource.cache);
+        return _ensureOmarMasjid(_tagSource(stale.places, NearbyPlaceSource.cache), type);
+      }
+      if (type == NearbyPlaceType.masjid) {
+        _logTier('Hardcoded fallback (Masjid Omar Muhammad)');
+        return [hardcodedMasjidOmarMuhammad];
       }
       return [];
     }
 
-    final tagged = _tagSource(places, source!);
+    var tagged = _tagSource(places, source!);
+    tagged = _ensureOmarMasjid(tagged, type);
+
     final entry = _CacheEntry(places: tagged, storedAt: DateTime.now());
     _memoryCache[key] = entry;
     unawaited(_writeDiskCache(key, entry));
@@ -202,7 +238,7 @@ class NearbyPlacesService {
 
     final categories = type == NearbyPlaceType.masjid
         ? 'religion.place_of_worship.islam'
-        : 'catering.restaurant.halal,catering.fast_food.halal';
+        : 'catering.restaurant.halal,catering.fast_food.halal,catering.cafe.halal,catering.takeaway.halal';
 
     final params = <String, String>{
       'categories': categories,
@@ -273,7 +309,7 @@ class NearbyPlacesService {
   }) async {
     if (!MapsApiConfig.hasTomtom) return null;
 
-    final query = type == NearbyPlaceType.masjid ? 'mosque' : 'halal restaurant';
+    final query = type == NearbyPlaceType.masjid ? 'mosque OR masjid' : 'halal food';
     final encodedQuery = Uri.encodeComponent(query);
 
     final params = <String, String>{
@@ -421,6 +457,8 @@ class NearbyPlacesService {
 [out:json][timeout:25];
 (
   nwr["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);
+  nwr["building"="mosque"](around:$radius,$lat,$lng);
+  nwr["amenity"="islamic_centre"](around:$radius,$lat,$lng);
 );
 out center body;
 ''';
@@ -428,9 +466,9 @@ out center body;
     return '''
 [out:json][timeout:25];
 (
-  nwr["diet:halal"~"^(yes|only)\$",i](around:$radius,$lat,$lng);
-  nwr["halal"~"^(yes|only)\$",i](around:$radius,$lat,$lng);
-  nwr["cuisine"~"halal",i](around:$radius,$lat,$lng);
+  nwr["amenity"~"^(restaurant|fast_food|cafe|food_court)\$"]["diet:halal"~"^(yes|only)\$",i](around:$radius,$lat,$lng);
+  nwr["amenity"~"^(restaurant|fast_food|cafe|food_court)\$"]["halal"~"^(yes|only)\$",i](around:$radius,$lat,$lng);
+  nwr["amenity"~"^(restaurant|fast_food|cafe|food_court)\$"]["cuisine"~"halal",i](around:$radius,$lat,$lng);
 );
 out center body;
 ''';
@@ -489,13 +527,23 @@ out center body;
   }
 
   NearbyPlaceType? _classify(Map<String, String> tags) {
-    final isMasjid =
-        tags['amenity'] == 'place_of_worship' && tags['religion']?.toLowerCase() == 'muslim';
+    final religion = tags['religion']?.toLowerCase();
+    final amenity = tags['amenity']?.toLowerCase();
+    final building = tags['building']?.toLowerCase();
+
+    final isMasjid = (amenity == 'place_of_worship' && religion == 'muslim') ||
+        building == 'mosque' ||
+        amenity == 'islamic_centre';
     if (isMasjid) return NearbyPlaceType.masjid;
 
     final diet = tags['diet:halal']?.toLowerCase();
     final halal = tags['halal']?.toLowerCase();
     final cuisine = tags['cuisine']?.toLowerCase() ?? '';
+
+    final isFoodAmenity = amenity == 'restaurant' ||
+        amenity == 'fast_food' ||
+        amenity == 'cafe' ||
+        amenity == 'food_court';
 
     final isHalal = diet == 'yes' ||
         diet == 'only' ||
@@ -503,7 +551,7 @@ out center body;
         halal == 'only' ||
         cuisine.contains('halal');
 
-    if (isHalal) return NearbyPlaceType.halalFood;
+    if (isHalal && (isFoodAmenity || cuisine.isNotEmpty)) return NearbyPlaceType.halalFood;
     return null;
   }
 

@@ -205,11 +205,17 @@ class _IslamicFinderScreenState extends State<IslamicFinderScreen> {
   }
 
   Future<void> _openDirections(NearbyPlace place) async {
-    final url = Platform.isIOS
-        ? Uri.parse('https://maps.apple.com/?daddr=${place.latitude},${place.longitude}')
-        : Uri.parse(
-            'https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}',
-          );
+    final customUrl = place.tags['directions_url'];
+    final Uri url;
+    if (customUrl != null && customUrl.isNotEmpty) {
+      url = Uri.parse(customUrl);
+    } else if (Platform.isIOS) {
+      url = Uri.parse('https://maps.apple.com/?daddr=${place.latitude},${place.longitude}');
+    } else {
+      url = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}',
+      );
+    }
     await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 }

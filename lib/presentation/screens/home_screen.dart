@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state_provider.dart';
 import '../state/auth_provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/navigation/app_routes.dart';
+import '../../data/services/firebase_messaging_service.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/custom_carousel.dart';
 import '../widgets/message_card.dart';
@@ -23,6 +25,75 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndPromptTopicSubscription();
+    });
+  }
+
+  Future<void> _checkAndPromptTopicSubscription() async {
+    final hasPrompted = await FirebaseMessagingService.hasPromptedTopicSubscription();
+    if (!hasPrompted && mounted) {
+      _showTopicSubscriptionPrompt(context);
+    }
+  }
+
+  void _showTopicSubscriptionPrompt(BuildContext context) {
+    final theme = Theme.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        icon: Icon(
+          Icons.notifications_active_outlined,
+          size: 44,
+          color: theme.colorScheme.primary,
+        ),
+        title: const Text(
+          'Stay Informed',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Would you like to receive important community announcements and updates via notifications?',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              unawaited(FirebaseMessagingService.declineTopicSubscription());
+            },
+            child: Text(
+              'Not Now',
+              style: TextStyle(color: theme.colorScheme.outline),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              unawaited(FirebaseMessagingService.subscribeToTopic());
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Subscribed to notifications & updates'),
+                    behavior: SnackBarBehavior.floating,
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            child: const Text('Subscribe'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

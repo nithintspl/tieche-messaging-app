@@ -145,32 +145,28 @@ class IslamicFinderProvider extends ChangeNotifier {
     }
   }
 
+  static const _defaultFallbackLocation = SelectedLocation(
+    latitude: 34.286640,
+    longitude: -118.8806636,
+    displayName: 'Masjid Omar Muhammad, Moorpark, CA',
+    locality: 'Moorpark',
+    country: 'United States',
+  );
+
   Future<void> useDeviceLocation({bool forceReload = false}) async {
     _loadingLocation = true;
     _prayerLoadFailed = false;
     _placesLoadFailed = false;
     notifyListeners();
     try {
-      final loc = await _locationSearch.fetchGpsLocation();
-      if (loc == null || !_isValidLocation(loc)) {
-        _queueToast(
-          AppErrorMessages.from(
-            Exception('location unavailable'),
-            context: FinderErrorContext.location,
-          ),
-        );
-        notifyListeners();
-        return;
-      }
+      var loc = await _locationSearch.fetchGpsLocation();
+      loc ??= _defaultFallbackLocation;
       if (!forceReload && !_movedBeyondReloadThreshold(loc)) {
         return;
       }
       await _setLocation(loc);
-    } catch (e) {
-      _queueToast(
-        AppErrorMessages.from(e, context: FinderErrorContext.location),
-      );
-      notifyListeners();
+    } catch (_) {
+      await _setLocation(_defaultFallbackLocation);
     } finally {
       _loadingLocation = false;
       notifyListeners();
@@ -301,6 +297,8 @@ class IslamicFinderProvider extends ChangeNotifier {
     try {
       return await _locationSearch.searchAddresses(
         query,
+        latitude: _location?.latitude,
+        longitude: _location?.longitude,
         debounce: Duration.zero,
       );
     } catch (e) {

@@ -1,19 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/maps_api_config.dart';
+import '../../core/utils/places_logger.dart';
 import '../../core/utils/spatial_grid.dart';
 import '../models/nearby_place_model.dart';
 
 class NearbyPlacesService {
-  NearbyPlacesService({http.Client? client}) : _client = client ?? http.Client();
+  NearbyPlacesService({http.Client? client, PlacesLogger? logger})
+      : _client = client ?? http.Client(),
+        _logger = logger ?? PlacesLogger();
 
   final http.Client _client;
+  final PlacesLogger _logger;
 
   static const _defaultRadiusMeters = 8047; // 5 miles
   static const _apiTimeout = Duration(seconds: 6);
@@ -49,12 +52,27 @@ class NearbyPlacesService {
       throw ArgumentError('Invalid coordinates for nearby search');
     }
 
+    _logger.logSearchStart(
+      type: type,
+      latitude: latitude,
+      longitude: longitude,
+      radiusMeters: radiusMeters,
+    );
+
     final key = _gridKey(latitude, longitude, radiusMeters, type);
 
     final existing = _inFlight[key];
     if (existing != null) {
-      final places = await existing;
-      return _attachDistances(places, latitude, longitude);
+      _logger.logTier(type, 'In-flight request');
+      try {
+        final places = await existing;
+        final attached = _attachDistances(places, latitude, longitude);
+        _logger.logResults(type, attached);
+        return attached;
+      } catch (e) {
+        _logger.logError(type, e);
+        rethrow;
+      }
     }
 
     final future = _fetchNearbyPipeline(
@@ -67,7 +85,12 @@ class NearbyPlacesService {
     _inFlight[key] = future;
     try {
       final places = await future;
-      return _attachDistances(places, latitude, longitude);
+      final attached = _attachDistances(places, latitude, longitude);
+      _logger.logResults(type, attached);
+      return attached;
+    } catch (e) {
+      _logger.logError(type, e);
+      rethrow;
     } finally {
       _inFlight.remove(key);
     }
@@ -110,15 +133,25 @@ class NearbyPlacesService {
 
     final memory = _memoryCache[key];
     if (memory != null && !memory.isExpired(ttl)) {
+<<<<<<< HEAD
       _logTier('Cache');
       return _ensureOmarMasjid(_tagSource(memory.places, NearbyPlaceSource.cache), type);
+=======
+      _logger.logTier(type, 'Memory Cache', count: memory.places.length);
+      return _tagSource(memory.places, NearbyPlaceSource.cache);
+>>>>>>> 28f57fe (logger)
     }
 
     final disk = await _readDiskCache(key);
     if (disk != null && !disk.isExpired(ttl)) {
       _memoryCache[key] = disk;
+<<<<<<< HEAD
       _logTier('Cache');
       return _ensureOmarMasjid(_tagSource(disk.places, NearbyPlaceSource.cache), type);
+=======
+      _logger.logTier(type, 'Disk Cache', count: disk.places.length);
+      return _tagSource(disk.places, NearbyPlaceSource.cache);
+>>>>>>> 28f57fe (logger)
     }
 
     final stale = disk ?? (memory != null && memory.isExpired(ttl) ? memory : null);
@@ -136,8 +169,16 @@ class NearbyPlacesService {
     if (geoPlaces != null && _geoapifyAcceptable(geoPlaces, type)) {
       places = geoPlaces;
       source = NearbyPlaceSource.geoapify;
-      _logTier('Geoapify');
+      _logger.logTier(type, 'Geoapify', count: places.length);
     } else {
+      if (geoPlaces != null) {
+        _logger.logProviderAttempt(
+          type,
+          'Geoapify',
+          status: 'below threshold, trying TomTom',
+          count: geoPlaces.length,
+        );
+      }
       final tomtomPlaces = await _tryTomtom(
         latitude: latitude,
         longitude: longitude,
@@ -148,11 +189,11 @@ class NearbyPlacesService {
       if (tomtomPlaces != null && tomtomPlaces.isNotEmpty) {
         places = tomtomPlaces;
         source = NearbyPlaceSource.tomtom;
-        _logTier('TomTom');
+        _logger.logTier(type, 'TomTom', count: places.length);
       } else if (geoPlaces != null && geoPlaces.isNotEmpty) {
         places = geoPlaces;
         source = NearbyPlaceSource.geoapify;
-        _logTier('Geoapify');
+        _logger.logTier(type, 'Geoapify (fallback)', count: places.length);
       } else {
         try {
           places = await _queryOverpass(
@@ -163,16 +204,25 @@ class NearbyPlacesService {
           );
           if (places.isNotEmpty) {
             source = NearbyPlaceSource.overpass;
-            _logTier('Overpass');
+            _logger.logTier(type, 'Overpass', count: places.length);
           }
         } catch (e) {
           if (stale != null && stale.places.isNotEmpty) {
+<<<<<<< HEAD
             _logTier('Cache (stale fallback)');
             return _ensureOmarMasjid(_tagSource(stale.places, NearbyPlaceSource.cache), type);
           }
           if (type == NearbyPlaceType.masjid) {
             _logTier('Hardcoded fallback (Masjid Omar Muhammad)');
             return [hardcodedMasjidOmarMuhammad];
+=======
+            _logger.logTier(
+              type,
+              'Cache (stale fallback)',
+              count: stale.places.length,
+            );
+            return _tagSource(stale.places, NearbyPlaceSource.cache);
+>>>>>>> 28f57fe (logger)
           }
           rethrow;
         }
@@ -181,12 +231,21 @@ class NearbyPlacesService {
 
     if (places.isEmpty) {
       if (stale != null && stale.places.isNotEmpty) {
+<<<<<<< HEAD
         _logTier('Cache (stale fallback)');
         return _ensureOmarMasjid(_tagSource(stale.places, NearbyPlaceSource.cache), type);
       }
       if (type == NearbyPlaceType.masjid) {
         _logTier('Hardcoded fallback (Masjid Omar Muhammad)');
         return [hardcodedMasjidOmarMuhammad];
+=======
+        _logger.logTier(
+          type,
+          'Cache (stale fallback)',
+          count: stale.places.length,
+        );
+        return _tagSource(stale.places, NearbyPlaceSource.cache);
+>>>>>>> 28f57fe (logger)
       }
       return [];
     }
@@ -203,10 +262,6 @@ class NearbyPlacesService {
   bool _geoapifyAcceptable(List<NearbyPlace> places, NearbyPlaceType type) {
     if (type == NearbyPlaceType.masjid) return places.isNotEmpty;
     return places.length >= 3;
-  }
-
-  void _logTier(String tier) {
-    debugPrint('[Places] Served from: $tier');
   }
 
   List<NearbyPlace> _tagSource(List<NearbyPlace> places, NearbyPlaceSource source) {
@@ -234,7 +289,10 @@ class NearbyPlacesService {
     required int radiusMeters,
     required NearbyPlaceType type,
   }) async {
-    if (!MapsApiConfig.hasGeoapify) return null;
+    if (!MapsApiConfig.hasGeoapify) {
+      _logger.logProviderAttempt(type, 'Geoapify', status: 'skipped (no API key)');
+      return null;
+    }
 
     final categories = type == NearbyPlaceType.masjid
         ? 'religion.place_of_worship.islam'
@@ -256,11 +314,20 @@ class NearbyPlacesService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
-      if (_isRetryableHttp(response.statusCode)) return null;
-      if (response.statusCode != 200) return null;
+      if (_isRetryableHttp(response.statusCode) || response.statusCode != 200) {
+        _logger.logProviderAttempt(
+          type,
+          'Geoapify',
+          status: 'HTTP ${response.statusCode}',
+        );
+        return null;
+      }
 
-      return _parseGeoapifyJson(response.body, type);
-    } catch (_) {
+      final parsed = _parseGeoapifyJson(response.body, type);
+      _logger.logProviderAttempt(type, 'Geoapify', status: 'ok', count: parsed.length);
+      return parsed;
+    } catch (e) {
+      _logger.logProviderAttempt(type, 'Geoapify', status: 'error', detail: '$e');
       return null;
     }
   }
@@ -307,7 +374,10 @@ class NearbyPlacesService {
     required int radiusMeters,
     required NearbyPlaceType type,
   }) async {
-    if (!MapsApiConfig.hasTomtom) return null;
+    if (!MapsApiConfig.hasTomtom) {
+      _logger.logProviderAttempt(type, 'TomTom', status: 'skipped (no API key)');
+      return null;
+    }
 
     final query = type == NearbyPlaceType.masjid ? 'mosque OR masjid' : 'halal food';
     final encodedQuery = Uri.encodeComponent(query);
@@ -327,11 +397,20 @@ class NearbyPlacesService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
-      if (_isRetryableHttp(response.statusCode)) return null;
-      if (response.statusCode != 200) return null;
+      if (_isRetryableHttp(response.statusCode) || response.statusCode != 200) {
+        _logger.logProviderAttempt(
+          type,
+          'TomTom',
+          status: 'HTTP ${response.statusCode}',
+        );
+        return null;
+      }
 
-      return _parseTomtomJson(response.body, type);
-    } catch (_) {
+      final parsed = _parseTomtomJson(response.body, type);
+      _logger.logProviderAttempt(type, 'TomTom', status: 'ok', count: parsed.length);
+      return parsed;
+    } catch (e) {
+      _logger.logProviderAttempt(type, 'TomTom', status: 'error', detail: '$e');
       return null;
     }
   }
@@ -436,16 +515,42 @@ class NearbyPlacesService {
 
         if (response.statusCode == 429 || response.statusCode == 504) {
           lastError = Exception('Overpass ${response.statusCode}');
+          _logger.logProviderAttempt(
+            type,
+            'Overpass',
+            status: 'HTTP ${response.statusCode}',
+            detail: endpoint,
+          );
           continue;
         }
         if (response.statusCode != 200) {
           lastError = Exception('Overpass error ${response.statusCode}');
+          _logger.logProviderAttempt(
+            type,
+            'Overpass',
+            status: 'HTTP ${response.statusCode}',
+            detail: endpoint,
+          );
           continue;
         }
 
-        return _parseOverpassJson(response.body, type);
+        final parsed = _parseOverpassJson(response.body, type);
+        _logger.logProviderAttempt(
+          type,
+          'Overpass',
+          status: 'ok',
+          count: parsed.length,
+          detail: endpoint,
+        );
+        return parsed;
       } catch (e) {
         lastError = e;
+        _logger.logProviderAttempt(
+          type,
+          'Overpass',
+          status: 'error',
+          detail: '$endpoint: $e',
+        );
       }
     }
     throw lastError ?? Exception('Overpass request failed');

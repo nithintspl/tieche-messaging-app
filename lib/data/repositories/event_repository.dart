@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/app_constants.dart';
 import '../models/event_model.dart';
@@ -55,6 +56,7 @@ class HttpEventRepository implements EventRepository {
       final url = Uri.parse('$baseUrl$endpoint');
       try {
         final response = await _client.get(url).timeout(const Duration(seconds: 12));
+        debugPrint('[EventRepository] GET $url | HTTP ${response.statusCode}\n  Response: ${response.body}');
         if (response.statusCode == 200) {
           return response;
         }

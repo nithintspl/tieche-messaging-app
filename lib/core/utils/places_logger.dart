@@ -58,6 +58,21 @@ class PlacesLogger {
     _log(type, 'Provider $provider: $status$countPart$detailPart');
   }
 
+  /// Logs full HTTP response payload from an API provider.
+  void logApiResponse(
+    NearbyPlaceType type,
+    String provider, {
+    required String url,
+    required int statusCode,
+    required String responseBody,
+  }) {
+    if (!enabled) return;
+    final snippet = responseBody.length > 1000
+        ? '${responseBody.substring(0, 1000)}... [truncated ${responseBody.length} bytes]'
+        : responseBody;
+    _log(type, 'API Response [$provider] HTTP $statusCode | URL: $url\n  Payload: $snippet');
+  }
+
   /// Logs the final sorted search results to the console.
   void logResults(NearbyPlaceType type, List<NearbyPlace> places) {
     _log(type, 'Results (${places.length}):');

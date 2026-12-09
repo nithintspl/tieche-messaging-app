@@ -241,6 +241,13 @@ class LocationSearchService {
     return nominatim;
   }
 
+  void _logApiResponse(String provider, Uri uri, int statusCode, String body) {
+    final snippet = body.length > 800
+        ? '${body.substring(0, 800)}... [truncated ${body.length} bytes]'
+        : body;
+    debugPrint('[LocationSearchService][$provider] HTTP $statusCode | URL: $uri\n  Payload: $snippet');
+  }
+
   Future<List<LocationSearchResult>> _geoapifyForward(
     String query, {
     double? latitude,
@@ -264,9 +271,11 @@ class LocationSearchService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
+      _logApiResponse('Geoapify Forward', uri, response.statusCode, response.body);
       if (response.statusCode != 200) return [];
       return _parseGeoapifyFeatures(response.body);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[LocationSearchService][Geoapify Forward] Error: $e');
       return [];
     }
   }
@@ -286,12 +295,14 @@ class LocationSearchService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
+      _logApiResponse('Geoapify Reverse', uri, response.statusCode, response.body);
       if (response.statusCode != 200) return null;
       final results = _parseGeoapifyFeatures(response.body);
       if (results.isEmpty) return null;
       final top = results.first;
       return _locationFromResult(top);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[LocationSearchService][Geoapify Reverse] Error: $e');
       return null;
     }
   }
@@ -349,9 +360,11 @@ class LocationSearchService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
+      _logApiResponse('TomTom Forward', uri, response.statusCode, response.body);
       if (response.statusCode != 200) return [];
       return _parseTomtomResults(response.body);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[LocationSearchService][TomTom Forward] Error: $e');
       return [];
     }
   }
@@ -367,11 +380,13 @@ class LocationSearchService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
+      _logApiResponse('TomTom Reverse', uri, response.statusCode, response.body);
       if (response.statusCode != 200) return null;
       final results = _parseTomtomResults(response.body);
       if (results.isEmpty) return null;
       return _locationFromResult(results.first);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[LocationSearchService][TomTom Reverse] Error: $e');
       return null;
     }
   }
@@ -449,6 +464,8 @@ class LocationSearchService {
       },
     ).timeout(_apiTimeout);
 
+    _logApiResponse('Nominatim Search', uri, response.statusCode, response.body);
+
     if (response.statusCode != 200) {
       throw Exception('Location search unavailable (${response.statusCode})');
     }
@@ -483,6 +500,8 @@ class LocationSearchService {
           'Accept': 'application/json',
         },
       ).timeout(_apiTimeout);
+
+      _logApiResponse('Nominatim Reverse', uri, response.statusCode, response.body);
 
       if (response.statusCode != 200) return null;
       final map = json.decode(response.body) as Map<String, dynamic>;

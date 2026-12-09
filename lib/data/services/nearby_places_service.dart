@@ -286,6 +286,13 @@ class NearbyPlacesService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
+      _logger.logApiResponse(
+        type,
+        'Geoapify',
+        url: uri.toString(),
+        statusCode: response.statusCode,
+        responseBody: response.body,
+      );
       if (_isRetryableHttp(response.statusCode) || response.statusCode != 200) {
         _logger.logProviderAttempt(
           type,
@@ -369,6 +376,13 @@ class NearbyPlacesService {
 
     try {
       final response = await _client.get(uri).timeout(_apiTimeout);
+      _logger.logApiResponse(
+        type,
+        'TomTom',
+        url: uri.toString(),
+        statusCode: response.statusCode,
+        responseBody: response.body,
+      );
       if (_isRetryableHttp(response.statusCode) || response.statusCode != 200) {
         _logger.logProviderAttempt(
           type,
@@ -484,6 +498,14 @@ class NearbyPlacesService {
               body: 'data=${Uri.encodeComponent(query)}',
             )
             .timeout(const Duration(seconds: 25));
+
+        _logger.logApiResponse(
+          type,
+          'Overpass',
+          url: endpoint,
+          statusCode: response.statusCode,
+          responseBody: response.body,
+        );
 
         if (response.statusCode == 429 || response.statusCode == 504) {
           lastError = Exception('Overpass ${response.statusCode}');

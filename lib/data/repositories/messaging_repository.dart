@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/app_constants.dart';
 import '../models/carousel_item_model.dart';
@@ -78,6 +79,7 @@ class HttpMessagingRepository implements MessagingRepository {
       attemptedUrls.add(url);
       try {
         final response = await _client.get(url).timeout(const Duration(seconds: 12));
+        debugPrint('[MessagingRepository] GET $url | HTTP ${response.statusCode}\n  Response: ${response.body}');
         if (response.statusCode == 200) {
           return MapEntry(url, response);
         }

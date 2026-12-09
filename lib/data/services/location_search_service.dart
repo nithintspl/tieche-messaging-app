@@ -142,8 +142,25 @@ class LocationSearchService {
     List<LocationSearchResult> results,
   ) {
     if (!_matchesOmarQuery(query)) return results;
+
+    // Only inject hardcoded mosque if at least one returned result is within 5 miles of Moorpark
+    final isNearbyMoorpark = results.any((r) {
+      final distance = Geolocator.distanceBetween(
+        r.latitude,
+        r.longitude,
+        masjidOmarMuhammadLocation.latitude,
+        masjidOmarMuhammadLocation.longitude,
+      );
+      return distance <= 8047;
+    });
+
+    if (!isNearbyMoorpark && results.isNotEmpty) return results;
+
     final exists = results.any(
-      (r) => r.displayName.toLowerCase().contains('omar') || r.displayName.toLowerCase().contains('moorpark'),
+      (r) =>
+          r.displayName.toLowerCase().contains('omar muhammad') ||
+          (r.latitude == masjidOmarMuhammadLocation.latitude &&
+              r.longitude == masjidOmarMuhammadLocation.longitude),
     );
     if (exists) return results;
     return [masjidOmarMuhammadLocation, ...results];

@@ -113,8 +113,27 @@ class NearbyPlacesService {
     source: NearbyPlaceSource.cache,
   );
 
-  List<NearbyPlace> _ensureOmarMasjid(List<NearbyPlace> places, NearbyPlaceType type) {
+  List<NearbyPlace> _ensureOmarMasjid(
+    List<NearbyPlace> places,
+    NearbyPlaceType type, {
+    required double userLat,
+    required double userLng,
+    int radiusMeters = _defaultRadiusMeters,
+  }) {
     if (type != NearbyPlaceType.masjid) return places;
+    final distanceToOmar = Geolocator.distanceBetween(
+      userLat,
+      userLng,
+      hardcodedMasjidOmarMuhammad.latitude,
+      hardcodedMasjidOmarMuhammad.longitude,
+    );
+
+    // If active location is outside 5 miles (radiusMeters), remove hardcoded mosque if present
+    if (distanceToOmar > radiusMeters) {
+      return places.where((p) => p.id != hardcodedMasjidOmarMuhammad.id).toList();
+    }
+
+    // Within 5 miles: ensure hardcoded mosque is included
     final exists = places.any(
       (p) => p.id == hardcodedMasjidOmarMuhammad.id || p.name.toLowerCase().contains('omar muhammad'),
     );
@@ -134,14 +153,26 @@ class NearbyPlacesService {
     final memory = _memoryCache[key];
     if (memory != null && !memory.isExpired(ttl)) {
       _logger.logTier(type, 'Memory Cache', count: memory.places.length);
-      return _tagSource(memory.places, NearbyPlaceSource.cache);
+      return _ensureOmarMasjid(
+        _tagSource(memory.places, NearbyPlaceSource.cache),
+        type,
+        userLat: latitude,
+        userLng: longitude,
+        radiusMeters: radiusMeters,
+      );
     }
 
     final disk = await _readDiskCache(key);
     if (disk != null && !disk.isExpired(ttl)) {
       _memoryCache[key] = disk;
       _logger.logTier(type, 'Disk Cache', count: disk.places.length);
-      return _tagSource(disk.places, NearbyPlaceSource.cache);
+      return _ensureOmarMasjid(
+        _tagSource(disk.places, NearbyPlaceSource.cache),
+        type,
+        userLat: latitude,
+        userLng: longitude,
+        radiusMeters: radiusMeters,
+      );
     }
 
     final stale = disk ?? (memory != null && memory.isExpired(ttl) ? memory : null);
@@ -203,7 +234,25 @@ class NearbyPlacesService {
               'Cache (stale fallback)',
               count: stale.places.length,
             );
-            return _tagSource(stale.places, NearbyPlaceSource.cache);
+            return _ensureOmarMasjid(
+              _tagSource(stale.places, NearbyPlaceSource.cache),
+              type,
+              userLat: latitude,
+              userLng: longitude,
+              radiusMeters: radiusMeters,
+            );
+          }
+          if (type == NearbyPlaceType.masjid) {
+            final distanceToOmar = Geolocator.distanceBetween(
+              latitude,
+              longitude,
+              hardcodedMasjidOmarMuhammad.latitude,
+              hardcodedMasjidOmarMuhammad.longitude,
+            );
+            if (distanceToOmar <= radiusMeters) {
+              _logger.logTier(type, 'Hardcoded fallback (Masjid Omar Muhammad)', count: 1);
+              return [hardcodedMasjidOmarMuhammad];
+            }
           }
           rethrow;
         }
@@ -217,13 +266,37 @@ class NearbyPlacesService {
           'Cache (stale fallback)',
           count: stale.places.length,
         );
-        return _tagSource(stale.places, NearbyPlaceSource.cache);
+        return _ensureOmarMasjid(
+          _tagSource(stale.places, NearbyPlaceSource.cache),
+          type,
+          userLat: latitude,
+          userLng: longitude,
+          radiusMeters: radiusMeters,
+        );
+      }
+      if (type == NearbyPlaceType.masjid) {
+        final distanceToOmar = Geolocator.distanceBetween(
+          latitude,
+          longitude,
+          hardcodedMasjidOmarMuhammad.latitude,
+          hardcodedMasjidOmarMuhammad.longitude,
+        );
+        if (distanceToOmar <= radiusMeters) {
+          _logger.logTier(type, 'Hardcoded fallback (Masjid Omar Muhammad)', count: 1);
+          return [hardcodedMasjidOmarMuhammad];
+        }
       }
       return [];
     }
 
     var tagged = _tagSource(places, source!);
-    tagged = _ensureOmarMasjid(tagged, type);
+    tagged = _ensureOmarMasjid(
+      tagged,
+      type,
+      userLat: latitude,
+      userLng: longitude,
+      radiusMeters: radiusMeters,
+    );
 
     final entry = _CacheEntry(places: tagged, storedAt: DateTime.now());
     _memoryCache[key] = entry;
@@ -331,6 +404,20 @@ class NearbyPlacesService {
       final address = props['formatted'] as String? ?? props['address_line1'] as String?;
       final placeId = props['place_id']?.toString() ?? 'geoapify_${lat}_$lon';
 
+      String? subtitle;
+      final rawCategories = props['properties']?['categories'] ?? props['categories'];
+      if (rawCategories is List) {
+        final filtered = rawCategories
+            .whereType<String>()
+            .where((c) => !c.startsWith('building'))
+            .toList();
+        subtitle = filtered.isNotEmpty
+            ? filtered.join(', ')
+            : rawCategories.map((e) => e.toString()).join(', ');
+      } else if (rawCategories != null) {
+        subtitle = rawCategories.toString();
+      }
+
       places.add(
         NearbyPlace(
           id: placeId,
@@ -340,7 +427,7 @@ class NearbyPlacesService {
           distanceMeters: 0,
           type: type,
           address: address,
-          subtitle: props['categories'] as String?,
+          subtitle: subtitle,
         ),
       );
     }

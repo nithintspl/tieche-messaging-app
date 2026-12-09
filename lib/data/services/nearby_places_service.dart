@@ -133,25 +133,15 @@ class NearbyPlacesService {
 
     final memory = _memoryCache[key];
     if (memory != null && !memory.isExpired(ttl)) {
-<<<<<<< HEAD
-      _logTier('Cache');
-      return _ensureOmarMasjid(_tagSource(memory.places, NearbyPlaceSource.cache), type);
-=======
       _logger.logTier(type, 'Memory Cache', count: memory.places.length);
       return _tagSource(memory.places, NearbyPlaceSource.cache);
->>>>>>> 28f57fe (logger)
     }
 
     final disk = await _readDiskCache(key);
     if (disk != null && !disk.isExpired(ttl)) {
       _memoryCache[key] = disk;
-<<<<<<< HEAD
-      _logTier('Cache');
-      return _ensureOmarMasjid(_tagSource(disk.places, NearbyPlaceSource.cache), type);
-=======
       _logger.logTier(type, 'Disk Cache', count: disk.places.length);
       return _tagSource(disk.places, NearbyPlaceSource.cache);
->>>>>>> 28f57fe (logger)
     }
 
     final stale = disk ?? (memory != null && memory.isExpired(ttl) ? memory : null);
@@ -208,21 +198,12 @@ class NearbyPlacesService {
           }
         } catch (e) {
           if (stale != null && stale.places.isNotEmpty) {
-<<<<<<< HEAD
-            _logTier('Cache (stale fallback)');
-            return _ensureOmarMasjid(_tagSource(stale.places, NearbyPlaceSource.cache), type);
-          }
-          if (type == NearbyPlaceType.masjid) {
-            _logTier('Hardcoded fallback (Masjid Omar Muhammad)');
-            return [hardcodedMasjidOmarMuhammad];
-=======
             _logger.logTier(
               type,
               'Cache (stale fallback)',
               count: stale.places.length,
             );
             return _tagSource(stale.places, NearbyPlaceSource.cache);
->>>>>>> 28f57fe (logger)
           }
           rethrow;
         }
@@ -231,21 +212,12 @@ class NearbyPlacesService {
 
     if (places.isEmpty) {
       if (stale != null && stale.places.isNotEmpty) {
-<<<<<<< HEAD
-        _logTier('Cache (stale fallback)');
-        return _ensureOmarMasjid(_tagSource(stale.places, NearbyPlaceSource.cache), type);
-      }
-      if (type == NearbyPlaceType.masjid) {
-        _logTier('Hardcoded fallback (Masjid Omar Muhammad)');
-        return [hardcodedMasjidOmarMuhammad];
-=======
         _logger.logTier(
           type,
           'Cache (stale fallback)',
           count: stale.places.length,
         );
         return _tagSource(stale.places, NearbyPlaceSource.cache);
->>>>>>> 28f57fe (logger)
       }
       return [];
     }

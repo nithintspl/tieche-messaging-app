@@ -25,7 +25,7 @@ class AppErrorMessages {
         FinderErrorContext.search =>
           'No internet connection. Try again when you are back online.',
         FinderErrorContext.location => 'No internet connection. GPS may still work on device.',
-        _ => 'No internet connection. Please check your network and try again.',
+        _ => 'Unable to connect to the server. Please check your network and try again.',
       };
     }
 
@@ -33,7 +33,7 @@ class AppErrorMessages {
       return switch (context) {
         FinderErrorContext.nearbyPlaces =>
           'Map server is busy, please try again in a moment.',
-        _ => 'The request timed out. Please try again.',
+        _ => 'The request timed out. Please check your internet connection and try again.',
       };
     }
 
@@ -45,11 +45,20 @@ class AppErrorMessages {
     }
 
     final message = error.toString().toLowerCase();
+
+    if (message.contains('socketexception') ||
+        message.contains('failed to connect') ||
+        message.contains('network error') ||
+        message.contains('timeoutexception') ||
+        message.contains('timeout')) {
+      return 'Unable to connect to the server. Please check your internet connection and try again.';
+    }
+
     if (message.contains('429') || message.contains('too many')) {
-      return 'Map server is busy, please try again in a moment.';
+      return 'Server is busy, please try again in a moment.';
     }
     if (message.contains('504') || message.contains('gateway timeout')) {
-      return 'Map server is busy, please try again in a moment.';
+      return 'Server response timed out. Please try again in a moment.';
     }
     if (message.contains('500') || message.contains('502') || message.contains('503')) {
       return 'The service is temporarily unavailable. Please try again later.';
@@ -63,7 +72,7 @@ class AppErrorMessages {
       FinderErrorContext.nearbyPlaces => 'Could not load nearby places. Please try again.',
       FinderErrorContext.search => 'Location search failed. Try a different city name.',
       FinderErrorContext.location => 'Could not read your location. Search for a city manually.',
-      _ => 'Something went wrong. Please try again.',
+      _ => 'Unable to load data. Please check your internet connection and try again.',
     };
   }
 }

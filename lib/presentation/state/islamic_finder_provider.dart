@@ -40,7 +40,7 @@ class IslamicFinderProvider extends ChangeNotifier {
   DailyPrayerSchedule? _schedule;
   List<NearbyPlace> _places = [];
   IslamicFinderPlaceMode _placeMode = IslamicFinderPlaceMode.masjid;
-  Madhab _madhab = Madhab.shafi;
+  Madhab _madhab = Madhab.hanafi;
   String? _selectedMasjidId;
 
   bool _loadingLocation = false;
@@ -85,8 +85,7 @@ class IslamicFinderProvider extends ChangeNotifier {
 
   Future<void> initPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    final madhabRaw = prefs.getString(_keyMadhab);
-    if (madhabRaw == 'hanafi') _madhab = Madhab.hanafi;
+    _madhab = Madhab.hanafi;
 
     final locRaw = prefs.getString(_keyLocation);
     if (locRaw != null) {

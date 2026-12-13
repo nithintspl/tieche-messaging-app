@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/app_error_messages.dart';
 import '../../data/models/carousel_item_model.dart';
 import '../../data/models/message_model.dart';
 import '../../data/models/event_model.dart';
@@ -58,7 +59,7 @@ class AppStateProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = AppErrorMessages.from(e);
       _isLoading = false;
       notifyListeners();
     }

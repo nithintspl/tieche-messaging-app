@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'package:adhan_dart/adhan_dart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -81,8 +80,6 @@ class _IslamicFinderScreenState extends State<IslamicFinderScreen> {
                       onGps: provider.useDeviceLocation,
                       onSearch: () => _openSearchSheet(context, provider),
                     ),
-                    const SizedBox(height: _sectionGap),
-                    _MadhabSelector(madhab: provider.madhab, onChanged: provider.setMadhab),
                     const SizedBox(height: _sectionGap),
                     _PrayerScheduleCard(
                       schedule: provider.schedule,
@@ -295,41 +292,6 @@ class _IconTapTarget extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       icon: Icon(icon, size: 22),
-    );
-  }
-}
-
-class _MadhabSelector extends StatelessWidget {
-  const _MadhabSelector({required this.madhab, required this.onChanged});
-
-  final Madhab madhab;
-  final ValueChanged<Madhab> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'Asr calculation:',
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-        ChoiceChip(
-          label: const Text('Shafi'),
-          visualDensity: VisualDensity.compact,
-          selected: madhab == Madhab.shafi,
-          onSelected: (_) => onChanged(Madhab.shafi),
-        ),
-        ChoiceChip(
-          label: const Text('Hanafi'),
-          visualDensity: VisualDensity.compact,
-          selected: madhab == Madhab.hanafi,
-          onSelected: (_) => onChanged(Madhab.hanafi),
-        ),
-      ],
     );
   }
 }

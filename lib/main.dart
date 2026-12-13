@@ -1,4 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,17 +8,14 @@ import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'core/navigation/app_routes.dart';
 import 'data/services/local_storage_service.dart';
-import 'data/repositories/auth_repository.dart';
 import 'data/repositories/messaging_repository.dart';
 import 'data/repositories/event_repository.dart';
-import 'data/repositories/notification_repository.dart';
 import 'data/repositories/prayer_timings_repository.dart';
 import 'data/repositories/jamat_override_repository.dart';
 import 'data/services/firebase_messaging_service.dart';
 import 'data/services/location_search_service.dart';
 import 'data/services/nearby_places_service.dart';
 import 'data/services/prayer_times_service.dart';
-import 'presentation/state/auth_provider.dart';
 import 'presentation/state/app_state_provider.dart';
 import 'presentation/state/qibla_compass_provider.dart';
 import 'presentation/state/islamic_finder_provider.dart';
@@ -26,6 +25,24 @@ void main() async {
   final navigatorKey = GlobalKey<NavigatorState>();
 
   await Firebase.initializeApp();
+
+  if (kDebugMode) {
+    // Disable Crashlytics data collection while debugging locally
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(false);
+  } else {
+    // Enable Crashlytics in production / release mode
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
+  }
+
+  // Pass all uncaught Flutter framework errors to Crashlytics
+  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+
+  // Pass all uncaught asynchronous errors to Crashlytics
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+
   await FirebaseMessagingService.initialize(navigatorKey: navigatorKey);
 
   final initialRoute = FirebaseMessagingService.launchedFromNotification
@@ -36,10 +53,8 @@ void main() async {
   final localStorageService = await LocalStorageService.init();
 
   // Initialize Repositories
-  final authRepository = MockAuthRepository(localStorageService);
   final messagingRepository = HttpMessagingRepository();
   final eventRepository = HttpEventRepository();
-  final notificationRepository = MockNotificationRepository(localStorageService);
   final prayerRepository = HttpPrayerRepository();
   final jamatOverrideRepository = HttpJamatOverrideRepository();
 
@@ -48,21 +63,15 @@ void main() async {
       providers: [
         // Providers for repositories
         Provider<LocalStorageService>.value(value: localStorageService),
-        Provider<AuthRepository>.value(value: authRepository),
         Provider<MessagingRepository>.value(value: messagingRepository),
         Provider<EventRepository>.value(value: eventRepository),
-        Provider<NotificationRepository>.value(value: notificationRepository),
         Provider<PrayerRepository>.value(value: prayerRepository),
 
         // ChangeNotifierProviders for State Management
-        ChangeNotifierProvider<AuthProvider>(
-          create: (_) => AuthProvider(authRepository),
-        ),
         ChangeNotifierProvider<AppStateProvider>(
           create: (_) => AppStateProvider(
             messagingRepository: messagingRepository,
             eventRepository: eventRepository,
-            notificationRepository: notificationRepository,
             prayerRepository: prayerRepository,
           ),
         ),

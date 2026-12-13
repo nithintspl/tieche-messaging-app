@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../presentation/screens/splash_screen.dart';
 import '../../presentation/screens/home_screen.dart';
-import '../../presentation/screens/notifications_screen.dart';
 import '../../presentation/screens/message_details_screen.dart';
 import '../../presentation/screens/event_details_screen.dart';
 import '../../presentation/screens/contact_us_screen.dart';
-import '../../presentation/screens/login_screen.dart';
 import '../../presentation/screens/prayer_timings_screen.dart';
 import '../../data/models/message_model.dart';
 import '../../data/models/event_model.dart';
@@ -13,11 +11,9 @@ import '../../data/models/event_model.dart';
 class AppRoutes {
   static const String splash = '/';
   static const String home = '/home';
-  static const String notifications = '/notifications';
   static const String messageDetails = '/message-details';
   static const String eventDetails = '/event-details';
   static const String contactUs = '/contact-us';
-  static const String login = '/login';
   static const String prayerTimings = '/prayer-timings';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -26,8 +22,6 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const SplashScreen());
       case home:
         return MaterialPageRoute(builder: (_) => const HomeScreen());
-      case notifications:
-        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
       case messageDetails:
         final message = settings.arguments as Message;
         return MaterialPageRoute(
@@ -40,8 +34,6 @@ class AppRoutes {
         );
       case contactUs:
         return MaterialPageRoute(builder: (_) => const ContactUsScreen());
-      case login:
-        return MaterialPageRoute(builder: (_) => const LoginScreen());
       case prayerTimings:
         return MaterialPageRoute(builder: (_) => const PrayerTimingsScreen());
       default:

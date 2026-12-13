@@ -4,11 +4,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tieche_messaging_app/core/config/maps_api_config.dart';
 import 'package:tieche_messaging_app/core/utils/places_logger.dart';
 import 'package:tieche_messaging_app/data/models/nearby_place_model.dart';
 import 'package:tieche_messaging_app/data/services/nearby_places_service.dart';
 
 void main() {
+  setUp(() {
+    MapsApiConfig.overrideGeoapifyApiKey = 'test_geoapify_key';
+    MapsApiConfig.overrideTomtomApiKey = 'test_tomtom_key';
+  });
+
+  tearDown(() {
+    MapsApiConfig.overrideGeoapifyApiKey = null;
+    MapsApiConfig.overrideTomtomApiKey = null;
+  });
+
   group('PlacesLogger', () {
     test('logs masjid and halal food results to sink', () {
       final logs = <String>[];

@@ -2,16 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state_provider.dart';
-import '../state/auth_provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../data/services/firebase_messaging_service.dart';
-import '../widgets/app_logo.dart';
 import '../widgets/custom_carousel.dart';
 import '../widgets/message_card.dart';
 import '../widgets/event_card.dart';
-import '../widgets/prayer_timings_card.dart';
-import '../../data/models/prayer_time_model.dart';
 import 'qibla_compass_screen.dart';
 import 'islamic_finder_screen.dart';
 import 'prayer_timings_screen.dart';
@@ -99,7 +95,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final appState = Provider.of<AppStateProvider>(context);
-    final authProvider = Provider.of<AuthProvider>(context);
 
     final tabs = [
       _buildHomeTab(appState, theme),
@@ -122,11 +117,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // const AppLogo(
-                  //   size: 28,
-                  //   borderRadius: BorderRadius.all(Radius.circular(6)),
-                  // ),
-                  // const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       AppConstants.appName,
@@ -139,45 +129,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-        actions: [
-          // Stack(
-          //   alignment: Alignment.center,
-          //   children: [
-          //     IconButton(
-          //       icon: const Icon(Icons.notifications_outlined, size: 28),
-          //       onPressed: () {
-          //         Navigator.pushNamed(context, AppRoutes.notifications);
-          //       },
-          //     ),
-          //     if (appState.unreadNotificationCount > 0)
-          //       Positioned(
-          //         right: 8,
-          //         top: 8,
-          //         child: Container(
-          //           padding: const EdgeInsets.all(4),
-          //           decoration: const BoxDecoration(
-          //             color: Colors.red,
-          //             shape: BoxShape.circle,
-          //           ),
-          //           constraints: const BoxConstraints(
-          //             minWidth: 16,
-          //             minHeight: 16,
-          //           ),
-          //           child: Text(
-          //             appState.unreadNotificationCount.toString(),
-          //             style: const TextStyle(
-          //               color: Colors.white,
-          //               fontSize: 10,
-          //               fontWeight: FontWeight.bold,
-          //             ),
-          //             textAlign: TextAlign.center,
-          //           ),
-          //         ),
-          //       ),
-          //   ],
-          // ),
-          // const SizedBox(width: 8),
-        ],
       ),
       drawer: Drawer(
         child: Column(
@@ -189,21 +140,17 @@ class _HomeScreenState extends State<HomeScreen> {
               currentAccountPicture: CircleAvatar(
                 backgroundColor: Colors.white,
                 child: Icon(
-                  Icons.person,
+                  Icons.mosque,
                   size: 40,
                   color: theme.colorScheme.primary,
                 ),
               ),
-              accountName: Text(
-                authProvider.isAuthenticated
-                    ? authProvider.user!.name
-                    : 'Guest User',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              accountName: const Text(
+                AppConstants.orgName,
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
-              accountEmail: Text(
-                authProvider.isAuthenticated
-                    ? authProvider.user!.email
-                    : 'Sign in to access more features',
+              accountEmail: const Text(
+                AppConstants.orgAddress,
               ),
             ),
             ListTile(
@@ -253,25 +200,6 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             const Divider(),
-            // if (authProvider.isAuthenticated)
-            //   ListTile(
-            //     leading: const Icon(Icons.logout),
-            //     title: const Text('Logout'),
-            //     onTap: () {
-            //       Navigator.pop(context);
-            //       _handleLogout(context, authProvider);
-            //     },
-            //   )
-            // else
-            //   ListTile(
-            //     leading: const Icon(Icons.login),
-            //     title: const Text('Login'),
-            //     onTap: () {
-            //       Navigator.pop(context);
-            //       Navigator.pushNamed(context, AppRoutes.login);
-            //     },
-            //   ),
-            // const Divider(),
           ],
         ),
       ),
@@ -305,17 +233,6 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Jammat',
           ),
         ],
-      ),
-    );
-  }
-
-  void _handleLogout(BuildContext context, AuthProvider provider) async {
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    await provider.logout();
-    scaffoldMessenger.showSnackBar(
-      const SnackBar(
-        content: Text('Logged out successfully.'),
-        behavior: SnackBarBehavior.floating,
       ),
     );
   }

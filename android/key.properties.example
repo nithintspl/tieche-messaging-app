@@ -1,0 +1,4 @@
+storePassword=Tieche2026#
+keyPassword=Tieche2026#
+keyAlias=upload
+storeFile=../upload-keystore.jks

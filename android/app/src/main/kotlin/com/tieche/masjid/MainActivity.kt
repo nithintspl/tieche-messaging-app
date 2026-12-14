@@ -1,4 +1,4 @@
-package com.tieche.messaging.tieche_messaging_app
+package com.tieche.masjid
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

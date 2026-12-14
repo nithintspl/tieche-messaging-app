@@ -1,4 +1,4 @@
-package com.tieche.messaging.tieche_messaging_app
+package com.tieche.masjid
 
 import android.content.Context
 import android.hardware.GeomagneticField

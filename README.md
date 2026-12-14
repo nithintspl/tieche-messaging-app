@@ -43,15 +43,15 @@ You can configure the API keys using either of the following two methods:
 Add your API keys to `android/local.properties` (this file is excluded from Git):
 
 ```properties
-GEOAPIFY_API_KEY=e0a77673e3b144f1be9c94a9fe2d264e
-TOMTOM_API_KEY=esUAEEEuOstCHl8Z7LUOrz3braPzywdN
+GEOAPIFY_API_KEY=YOUR_GEOAPIFY_API_KEY
+TOMTOM_API_KEY=YOUR_TOMTOM_API_KEY
 ```
 
 ### Method 2: Command Line `--dart-define`
 Pass keys when running or building the app:
 
 ```bash
-flutter run --dart-define=GEOAPIFY_API_KEY=e0a77673e3b144f1be9c94a9fe2d264e --dart-define=TOMTOM_API_KEY=esUAEEEuOstCHl8Z7LUOrz3braPzywdN
+flutter run --dart-define=GEOAPIFY_API_KEY=YOUR_GEOAPIFY_API_KEY --dart-define=TOMTOM_API_KEY=YOUR_TOMTOM_API_KEY
 ```
 
 Or configure them in `.vscode/launch.json`:
@@ -63,8 +63,8 @@ Or configure them in `.vscode/launch.json`:
       "request": "launch",
       "type": "dart",
       "args": [
-        "--dart-define=GEOAPIFY_API_KEY=e0a77673e3b144f1be9c94a9fe2d264e",
-        "--dart-define=TOMTOM_API_KEY=esUAEEEuOstCHl8Z7LUOrz3braPzywdN"
+        "--dart-define=GEOAPIFY_API_KEY=YOUR_GEOAPIFY_API_KEY",
+        "--dart-define=TOMTOM_API_KEY=YOUR_TOMTOM_API_KEY"
       ]
     }
   ]

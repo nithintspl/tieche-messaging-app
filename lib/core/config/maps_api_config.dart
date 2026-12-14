@@ -18,12 +18,12 @@ class MapsApiConfig {
 
   static const String _geoapifyApiKeyEnv = String.fromEnvironment(
     'GEOAPIFY_API_KEY',
-    defaultValue: 'e0a77673e3b144f1be9c94a9fe2d264e',
+    defaultValue: '',
   );
 
   static const String _tomtomApiKeyEnv = String.fromEnvironment(
     'TOMTOM_API_KEY',
-    defaultValue: 'esUAEEEuOstCHl8Z7LUOrz3braPzywdN',
+    defaultValue: '',
   );
 
   static String get geoapifyApiKey => _overrideGeoapifyApiKey ?? _geoapifyApiKeyEnv;

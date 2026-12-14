@@ -21,13 +21,24 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentTab = 0;
+  bool _isSubscribedToNotifications = false;
 
   @override
   void initState() {
     super.initState();
+    _loadSubscriptionStatus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkAndPromptTopicSubscription();
     });
+  }
+
+  Future<void> _loadSubscriptionStatus() async {
+    final status = await FirebaseMessagingService.isSubscribedToTopic();
+    if (mounted) {
+      setState(() {
+        _isSubscribedToNotifications = status;
+      });
+    }
   }
 
   Future<void> _checkAndPromptTopicSubscription() async {
@@ -39,54 +50,96 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showTopicSubscriptionPrompt(BuildContext context) {
     final theme = Theme.of(context);
+    final isSubscribed = _isSubscribedToNotifications;
+
     showDialog<void>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: Icon(
-          Icons.notifications_active_outlined,
+          isSubscribed ? Icons.notifications_active : Icons.notifications_active_outlined,
           size: 44,
           color: theme.colorScheme.primary,
         ),
-        title: const Text(
-          'Stay Informed',
+        title: Text(
+          isSubscribed ? 'Notification Settings' : 'Stay Informed',
           textAlign: TextAlign.center,
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        content: const Text(
-          'Would you like to receive important community announcements and updates via notifications?',
+        content: Text(
+          isSubscribed
+              ? 'You are currently subscribed to receive important community announcements and updates.'
+              : 'Would you like to receive important community announcements and updates via notifications?',
           textAlign: TextAlign.center,
         ),
         actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              unawaited(FirebaseMessagingService.declineTopicSubscription());
-            },
-            child: Text(
-              'Not Now',
-              style: TextStyle(color: theme.colorScheme.outline),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              unawaited(FirebaseMessagingService.subscribeToTopic());
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Subscribed to notifications & updates'),
-                    behavior: SnackBarBehavior.floating,
-                    duration: Duration(seconds: 2),
+        actions: isSubscribed
+            ? [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    unawaited(
+                      FirebaseMessagingService.unsubscribeFromTopic().then((_) {
+                        _loadSubscriptionStatus();
+                      }),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Unsubscribed from topic notifications'),
+                          behavior: SnackBarBehavior.floating,
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  child: Text(
+                    'Unsubscribe',
+                    style: TextStyle(color: theme.colorScheme.error),
                   ),
-                );
-              }
-            },
-            child: const Text('Subscribe'),
-          ),
-        ],
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Close'),
+                ),
+              ]
+            : [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    unawaited(
+                      FirebaseMessagingService.declineTopicSubscription().then((_) {
+                        _loadSubscriptionStatus();
+                      }),
+                    );
+                  },
+                  child: Text(
+                    'Not Now',
+                    style: TextStyle(color: theme.colorScheme.outline),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    unawaited(
+                      FirebaseMessagingService.subscribeToTopic().then((_) {
+                        _loadSubscriptionStatus();
+                      }),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Subscribed to notifications & updates!'),
+                          behavior: SnackBarBehavior.floating,
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Subscribe'),
+                ),
+              ],
       ),
     );
   }
@@ -200,6 +253,27 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             const Divider(),
+            ListTile(
+              leading: Icon(
+                _isSubscribedToNotifications
+                    ? Icons.notifications_active
+                    : Icons.notifications_off_outlined,
+                color: _isSubscribedToNotifications
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outline,
+              ),
+              title: const Text('Notification Settings'),
+              subtitle: Text(
+                _isSubscribedToNotifications
+                    ? 'Subscribed • Receiving announcements'
+                    : 'Not subscribed • Tap to manage',
+                style: theme.textTheme.bodySmall,
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _showTopicSubscriptionPrompt(context);
+              },
+            ),
           ],
         ),
       ),

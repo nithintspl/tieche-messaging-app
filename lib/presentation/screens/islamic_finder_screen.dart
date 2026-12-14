@@ -567,11 +567,11 @@ class _PrayerScheduleCard extends StatelessWidget {
                   ),
                   Expanded(
                     flex: 4,
-                    child: Text('Adhan', textAlign: TextAlign.end, style: muted),
+                    child: Text('', textAlign: TextAlign.end, style: muted),
                   ),
                   Expanded(
                     flex: 4,
-                    child: Text('Jamat', textAlign: TextAlign.end, style: muted),
+                    child: Text('', textAlign: TextAlign.end, style: muted),
                   ),
                 ],
               ),

@@ -12,6 +12,7 @@ import 'data/repositories/messaging_repository.dart';
 import 'data/repositories/event_repository.dart';
 import 'data/repositories/prayer_timings_repository.dart';
 import 'data/repositories/jamat_override_repository.dart';
+import 'data/repositories/notification_repository.dart';
 import 'data/services/firebase_messaging_service.dart';
 import 'data/services/location_search_service.dart';
 import 'data/services/nearby_places_service.dart';
@@ -57,6 +58,7 @@ void main() async {
   final eventRepository = HttpEventRepository();
   final prayerRepository = HttpPrayerRepository();
   final jamatOverrideRepository = HttpJamatOverrideRepository();
+  final notificationRepository = HttpNotificationRepository();
 
   runApp(
     MultiProvider(
@@ -66,6 +68,7 @@ void main() async {
         Provider<MessagingRepository>.value(value: messagingRepository),
         Provider<EventRepository>.value(value: eventRepository),
         Provider<PrayerRepository>.value(value: prayerRepository),
+        Provider<NotificationRepository>.value(value: notificationRepository),
 
         // ChangeNotifierProviders for State Management
         ChangeNotifierProvider<AppStateProvider>(
@@ -73,6 +76,7 @@ void main() async {
             messagingRepository: messagingRepository,
             eventRepository: eventRepository,
             prayerRepository: prayerRepository,
+            notificationRepository: notificationRepository,
           ),
         ),
         ChangeNotifierProvider<QiblaCompassProvider>(

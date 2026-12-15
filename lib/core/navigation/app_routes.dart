@@ -5,6 +5,7 @@ import '../../presentation/screens/message_details_screen.dart';
 import '../../presentation/screens/event_details_screen.dart';
 import '../../presentation/screens/contact_us_screen.dart';
 import '../../presentation/screens/prayer_timings_screen.dart';
+import '../../presentation/screens/notifications_screen.dart';
 import '../../data/models/message_model.dart';
 import '../../data/models/event_model.dart';
 
@@ -15,6 +16,7 @@ class AppRoutes {
   static const String eventDetails = '/event-details';
   static const String contactUs = '/contact-us';
   static const String prayerTimings = '/prayer-timings';
+  static const String notifications = '/notifications';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -36,6 +38,8 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const ContactUsScreen());
       case prayerTimings:
         return MaterialPageRoute(builder: (_) => const PrayerTimingsScreen());
+      case notifications:
+        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

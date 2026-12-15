@@ -161,6 +161,15 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: _currentTab != 0,
         toolbarHeight: _currentTab == 0 ? 64 : kToolbarHeight,
         automaticallyImplyLeading: _currentTab == 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            tooltip: 'Notifications',
+            onPressed: () {
+              Navigator.pushNamed(context, AppRoutes.notifications);
+            },
+          ),
+        ],
         title: _currentTab == 1
             ? const Text('Islamic Finder')
             : _currentTab == 2

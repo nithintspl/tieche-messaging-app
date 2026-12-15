@@ -54,20 +54,18 @@ class AppStateProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Run parallel fetches for better performance
+      // Run parallel fetches for home feed data
       final results = await Future.wait([
         _messagingRepository.getCarouselItems(),
         _messagingRepository.getLatestMessages(),
         _eventRepository.getUpcomingEvents(),
         _prayerRepository.getPrayerTimings(),
-        _notificationRepository.getNotifications(),
       ]);
 
       _carouselItems = results[0] as List<CarouselItem>;
       _messages = results[1] as List<Message>;
       _events = results[2] as List<Event>;
       _prayerTimings = results[3] as List<PrayerTime>;
-      _notifications = results[4] as List<AppNotification>;
 
       _isLoading = false;
       notifyListeners();

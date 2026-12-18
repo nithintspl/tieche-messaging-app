@@ -6,7 +6,7 @@
       "request": "launch",
       "type": "dart",
       "args": [
-        "--dart-define=GEOAPIFY_API_KEY=dcefd806c707444287691611d3b832a6",
+        "--dart-define=GEOAPIFY_API_KEY=dcefd806c707444287691611d3b832a6dcefd806c707444287691611d3b832a6",
         "--dart-define=TOMTOM_API_KEY=wmKTDzlfeQvmzqiIElkMv1cJ7Lrt56oZ"
       ]
     }

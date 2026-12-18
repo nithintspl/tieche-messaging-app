@@ -63,10 +63,7 @@ class FirebaseMessagingService {
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       if (_isNotificationTopicMessage(message)) {
-        _navigateToNotifications(
-          title: message.notification?.title,
-          body: message.notification?.body,
-        );
+        _navigateToNotifications();
       } else {
         _navigateToHome();
       }
@@ -103,9 +100,6 @@ class FirebaseMessagingService {
           _messaging.subscribeToTopic(AppConstants.fcmTopicNewTopic),
           _messaging.subscribeToTopic(AppConstants.fcmTopicNotificationTopic),
         ]);
-        debugPrint(
-          '[FCM Subscribed Successfully] Topics: "${AppConstants.fcmTopicNewTopic}" & "${AppConstants.fcmTopicNotificationTopic}"',
-        );
       } catch (e) {
         debugPrint('[FCM] Error subscribing to topics: $e');
       }
@@ -148,21 +142,13 @@ class FirebaseMessagingService {
     navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
   }
 
-  static void _navigateToNotifications({String? title, String? body}) {
+  static void _navigateToNotifications() {
     final navigator = _navigatorKey?.currentState;
     if (navigator == null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _navigateToNotifications(title: title, body: body),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigateToNotifications());
       return;
     }
 
-    navigator.pushNamed(
-      AppRoutes.notifications,
-      arguments: {
-        'title': title,
-        'body': body,
-      },
-    );
+    navigator.pushNamed(AppRoutes.notifications);
   }
 }

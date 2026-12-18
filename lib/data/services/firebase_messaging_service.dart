@@ -13,6 +13,7 @@ class FirebaseMessagingService {
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   static GlobalKey<NavigatorState>? _navigatorKey;
   static bool _launchedFromNotification = false;
+  static String _initialTargetRoute = AppRoutes.home;
 
   static const String _keyHasPromptedTopic = 'fcm_has_prompted_topic';
   static const String _keyIsSubscribedTopic = 'fcm_is_subscribed_topic';
@@ -25,8 +26,20 @@ class FirebaseMessagingService {
   /// `true` when the app was opened from a terminated state via a notification tap.
   static bool get launchedFromNotification => _launchedFromNotification;
 
-  /// Requests notification permission (iOS) and wires tap → home navigation.
-  /// Does NOT automatically subscribe to the topic; user must opt-in via prompt.
+  /// The target route when launched from a terminated notification.
+  static String get initialTargetRoute => _initialTargetRoute;
+
+  /// Helper to determine if a message belongs to the new notification topic.
+  static bool _isNotificationTopicMessage(RemoteMessage message) {
+    final from = message.from ?? '';
+    final dataTopic = message.data['topic']?.toString() ?? '';
+    final dataRoute = message.data['route']?.toString() ?? '';
+    return from.contains(AppConstants.fcmTopicNotificationTopic) ||
+        dataTopic == AppConstants.fcmTopicNotificationTopic ||
+        dataRoute == AppRoutes.notifications;
+  }
+
+  /// Requests notification permission (iOS) and wires tap navigation.
   static Future<void> initialize({
     required GlobalKey<NavigatorState> navigatorKey,
   }) async {
@@ -48,12 +61,23 @@ class FirebaseMessagingService {
       );
     }
 
-    FirebaseMessaging.onMessageOpenedApp.listen((_) {
-      _navigateToHome();
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      if (_isNotificationTopicMessage(message)) {
+        _navigateToNotifications();
+      } else {
+        _navigateToHome();
+      }
     });
 
     final initialMessage = await _messaging.getInitialMessage();
-    _launchedFromNotification = initialMessage != null;
+    if (initialMessage != null) {
+      _launchedFromNotification = true;
+      if (_isNotificationTopicMessage(initialMessage)) {
+        _initialTargetRoute = AppRoutes.notifications;
+      } else {
+        _initialTargetRoute = AppRoutes.home;
+      }
+    }
   }
 
   /// Checks if the user has already been prompted for topic subscription.
@@ -68,13 +92,16 @@ class FirebaseMessagingService {
     return prefs.getBool(_keyIsSubscribedTopic) ?? false;
   }
 
-  /// Subscribes the user to the FCM topic and records their choice.
+  /// Subscribes the user to BOTH FCM topics together at the same time.
   static Future<void> subscribeToTopic() async {
     if (_supportsFcm) {
       try {
-        await _messaging.subscribeToTopic(AppConstants.fcmTopicNewTopic);
+        await Future.wait([
+          _messaging.subscribeToTopic(AppConstants.fcmTopicNewTopic),
+          _messaging.subscribeToTopic(AppConstants.fcmTopicNotificationTopic),
+        ]);
       } catch (e) {
-        debugPrint('[FCM] Error subscribing to topic: $e');
+        debugPrint('[FCM] Error subscribing to topics: $e');
       }
     }
     final prefs = await SharedPreferences.getInstance();
@@ -89,13 +116,16 @@ class FirebaseMessagingService {
     await prefs.setBool(_keyIsSubscribedTopic, false);
   }
 
-  /// Unsubscribes the user from the FCM topic and updates preferences.
+  /// Unsubscribes the user from BOTH FCM topics.
   static Future<void> unsubscribeFromTopic() async {
     if (_supportsFcm) {
       try {
-        await _messaging.unsubscribeFromTopic(AppConstants.fcmTopicNewTopic);
+        await Future.wait([
+          _messaging.unsubscribeFromTopic(AppConstants.fcmTopicNewTopic),
+          _messaging.unsubscribeFromTopic(AppConstants.fcmTopicNotificationTopic),
+        ]);
       } catch (e) {
-        debugPrint('[FCM] Error unsubscribing from topic: $e');
+        debugPrint('[FCM] Error unsubscribing from topics: $e');
       }
     }
     final prefs = await SharedPreferences.getInstance();
@@ -110,5 +140,15 @@ class FirebaseMessagingService {
     }
 
     navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+  }
+
+  static void _navigateToNotifications() {
+    final navigator = _navigatorKey?.currentState;
+    if (navigator == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigateToNotifications());
+      return;
+    }
+
+    navigator.pushNamed(AppRoutes.notifications);
   }
 }

@@ -2,8 +2,10 @@ class AppConstants {
   static const String appName = 'Masjid Omar Muhammad Moorpark';
   static const String appIconAsset = 'assets/icons/app_icon.png';
 
-  /// Firebase Cloud Messaging topic for broadcast notifications.
+  /// Firebase Cloud Messaging topics for broadcast notifications.
   static const String fcmTopicNewTopic = 'community_app_topic';
+  static const String fcmTopicNotificationTopic =
+      'community_app_notification_topic';
 
   // API Configuration
   // Use only apex host because some mobile DNS networks fail on `www`.
@@ -30,5 +32,5 @@ class AppConstants {
 
   /// Nominatim usage policy requires an identifiable User-Agent.
   static const String nominatimUserAgent =
-      'MasjidOmarMoorparkApp/1.0 (${orgEmail})';
+      'MasjidOmarMoorparkApp/1.0 ($orgEmail)';
 }

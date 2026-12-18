@@ -47,7 +47,7 @@ void main() async {
   await FirebaseMessagingService.initialize(navigatorKey: navigatorKey);
 
   final initialRoute = FirebaseMessagingService.launchedFromNotification
-      ? AppRoutes.home
+      ? FirebaseMessagingService.initialTargetRoute
       : AppRoutes.splash;
 
   // Initialize Local Storage Service

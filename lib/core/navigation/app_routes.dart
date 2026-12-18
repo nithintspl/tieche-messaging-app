@@ -39,7 +39,13 @@ class AppRoutes {
       case prayerTimings:
         return MaterialPageRoute(builder: (_) => const PrayerTimingsScreen());
       case notifications:
-        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+        final args = settings.arguments as Map<String, dynamic>?;
+        return MaterialPageRoute(
+          builder: (_) => NotificationsScreen(
+            notificationTitle: args?['title'] as String?,
+            notificationBody: args?['body'] as String?,
+          ),
+        );
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

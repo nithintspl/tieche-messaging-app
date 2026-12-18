@@ -39,7 +39,7 @@ class FirebaseMessagingService {
         dataRoute == AppRoutes.notifications;
   }
 
-  /// Requests notification permission (iOS) and wires tap navigation.
+  /// Requests notification permission (iOS/Android) and wires notification tap navigation.
   static Future<void> initialize({
     required GlobalKey<NavigatorState> navigatorKey,
   }) async {
@@ -63,7 +63,10 @@ class FirebaseMessagingService {
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       if (_isNotificationTopicMessage(message)) {
-        _navigateToNotifications();
+        _navigateToNotifications(
+          title: message.notification?.title,
+          body: message.notification?.body,
+        );
       } else {
         _navigateToHome();
       }
@@ -100,6 +103,9 @@ class FirebaseMessagingService {
           _messaging.subscribeToTopic(AppConstants.fcmTopicNewTopic),
           _messaging.subscribeToTopic(AppConstants.fcmTopicNotificationTopic),
         ]);
+        debugPrint(
+          '[FCM Subscribed Successfully] Topics: "${AppConstants.fcmTopicNewTopic}" & "${AppConstants.fcmTopicNotificationTopic}"',
+        );
       } catch (e) {
         debugPrint('[FCM] Error subscribing to topics: $e');
       }
@@ -142,13 +148,21 @@ class FirebaseMessagingService {
     navigator.pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
   }
 
-  static void _navigateToNotifications() {
+  static void _navigateToNotifications({String? title, String? body}) {
     final navigator = _navigatorKey?.currentState;
     if (navigator == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _navigateToNotifications());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _navigateToNotifications(title: title, body: body),
+      );
       return;
     }
 
-    navigator.pushNamed(AppRoutes.notifications);
+    navigator.pushNamed(
+      AppRoutes.notifications,
+      arguments: {
+        'title': title,
+        'body': body,
+      },
+    );
   }
 }
